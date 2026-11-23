@@ -15,4 +15,6 @@ router.post(
 	postController.createPost.bind(postController),
 );
 
+router.get("/", postController.getPosts.bind(postController));
+
 export default router;

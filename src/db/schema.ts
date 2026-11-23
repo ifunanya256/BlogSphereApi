@@ -1,4 +1,4 @@
-import { relations } from "drizzle-orm/_relations";
+import { defineRelations } from "drizzle-orm";
 import {
 	// integer,
 	pgTable,
@@ -95,45 +95,49 @@ export const postCategoriesTable = pgTable(
 
 // ---------- Relations (for db.query.* with: { ... }) ----------
 
-export const usersRelations = relations(userTable, ({ many }) => ({
-	posts: many(postsTable),
-	comments: many(commentsTable),
-}));
-
-export const postsRelations = relations(postsTable, ({ one, many }) => ({
-	author: one(userTable, {
-		fields: [postsTable.authorId],
-		references: [userTable.id],
-	}),
-	comments: many(commentsTable),
-	postCategories: many(postCategoriesTable),
-}));
-
-export const commentsRelations = relations(commentsTable, ({ one }) => ({
-	post: one(postsTable, {
-		fields: [commentsTable.postId],
-		references: [postsTable.id],
-	}),
-	author: one(userTable, {
-		fields: [commentsTable.userId],
-		references: [userTable.id],
-	}),
-}));
-
-export const categoriesRelations = relations(categoriesTable, ({ many }) => ({
-	postCategories: many(postCategoriesTable),
-}));
-
-export const postCategoriesRelations = relations(
-	postCategoriesTable,
-	({ one }) => ({
-		post: one(postsTable, {
-			fields: [postCategoriesTable.postId],
-			references: [postsTable.id],
-		}),
-		category: one(categoriesTable, {
-			fields: [postCategoriesTable.categoryId],
-			references: [categoriesTable.id],
-		}),
+export const relations = defineRelations(
+	{
+		userTable,
+		postsTable,
+		commentsTable,
+		categoriesTable,
+		postCategoriesTable,
+	},
+	(r) => ({
+		userTable: {
+			posts: r.many.postsTable(),
+			comments: r.many.commentsTable(),
+		},
+		postsTable: {
+			author: r.one.userTable({
+				from: r.postsTable.authorId,
+				to: r.userTable.id,
+			}),
+			comments: r.many.commentsTable(),
+			postCategories: r.many.postCategoriesTable(),
+		},
+		commentsTable: {
+			post: r.one.postsTable({
+				from: r.commentsTable.postId,
+				to: r.postsTable.id,
+			}),
+			author: r.one.userTable({
+				from: r.commentsTable.userId,
+				to: r.userTable.id,
+			}),
+		},
+		categoriesTable: {
+			postCategories: r.many.postCategoriesTable(),
+		},
+		postCategoriesTable: {
+			post: r.one.postsTable({
+				from: r.postCategoriesTable.postId,
+				to: r.postsTable.id,
+			}),
+			category: r.one.categoriesTable({
+				from: r.postCategoriesTable.categoryId,
+				to: r.categoriesTable.id,
+			}),
+		},
 	}),
 );

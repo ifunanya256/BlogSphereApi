@@ -1,7 +1,7 @@
 import { Request, Response } from "express";
 import { db } from "../config/db";
 import { postsTable, userTable } from "../db/schema";
-import { and, eq } from "drizzle-orm";
+import { and, count, desc, eq } from "drizzle-orm";
 import { AppError } from "../global/error";
 import { CreatePostDto } from "../dto/posts.dto";
 
@@ -34,6 +34,17 @@ export class PostController {
 				});
 			}
 
+			const [existingSlug] = await db
+				.select()
+				.from(postsTable)
+				.where(eq(postsTable.slug, post.slug));
+
+			if (existingSlug) {
+				throw AppError.conflict({
+					message: "slug already exists",
+				});
+			}
+
 			// create the post
 			const createdPost = await db
 				.insert(postsTable)
@@ -55,7 +66,57 @@ export class PostController {
 			}
 
 			throw AppError.internalServerError({
-				message: "something went wrongs",
+				message: "something went wrong",
+			});
+		}
+	}
+
+	async getPosts(req: Request, res: Response) {
+		try {
+			const posts = await db.query.postsTable.findMany({
+				where: {
+					published: true,
+				},
+				columns: {
+					id: true,
+					title: true,
+					slug: true,
+					body: true,
+					coverImageUrl: true,
+					published: true,
+					createdAt: true,
+				},
+				with: {
+					author: {
+						columns: {
+							id: true,
+							username: true,
+							avatarUrl: true,
+						},
+					},
+				},
+				orderBy: {
+					createdAt: "desc",
+				},
+			});
+
+			const [postTotal] = await db
+				.select({ total: count() })
+				.from(postsTable)
+				.where(eq(postsTable.published, true));
+
+			return {
+				data: posts,
+				total: postTotal.total,
+			};
+		} catch (error) {
+			console.log({ error });
+			if (error instanceof AppError) {
+				throw error;
+			}
+
+			throw AppError.internalServerError({
+				message: "something went wrong",
 			});
 		}
 	}

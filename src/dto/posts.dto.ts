@@ -12,7 +12,7 @@ export const createPostsDto = z.object({
 		.trim()
 		.toLowerCase()
 		.min(1, "Slug must be included")
-		.max(20, "Slug must be included"),
+		.max(20, "Slug must not exceed 20 characters"),
 
 	body: z.string().trim(),
 });
