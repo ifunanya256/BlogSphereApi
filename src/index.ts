@@ -5,30 +5,31 @@ import dotenv from "dotenv";
 import { env } from "./config/env";
 import { connectDb } from "./config/db";
 import { errorHandler, logger, responseInterceptor } from "./middleware";
-import router from "./routes/auth.routes";
-dotenv.config()
+import router from "./routes";
+
+dotenv.config();
 
 const app = express();
 
 app.use(express.json());
 app.use(cors());
 app.use(helmet());
-app.use(logger)
-app.use(responseInterceptor)
+app.use(logger);
+app.use(responseInterceptor);
 
-app.use("/api/v1", router)
+app.use("/api/v1", router);
 
-app.use(errorHandler)
+app.use(errorHandler);
 
 async function start() {
-  await connectDb()
+	await connectDb();
 
-  app.listen(env.PORT, () => {
-    console.log(`server is running on http://localhost:${env.PORT}/api/v1`)
-  })
+	app.listen(env.PORT, () => {
+		console.log(`server is running on http://localhost:${env.PORT}/api/v1`);
+	});
 }
 
 start().catch((err) => {
-  console.error('failed to start', err)
-  process.exit(1)
-})
+	console.error("failed to start", err);
+	process.exit(1);
+});

@@ -1,4 +1,4 @@
-import { AuthController } from "../controllers/auth.controller";
+import { AuthController } from "../controllers";
 import { loginDto, signupDto } from "../dto/auth.dto";
 import { BcryptProvider } from "../global/hashing";
 import { validateBody } from "../middleware/validation.middleware";
@@ -11,15 +11,15 @@ const hashingProvider = new BcryptProvider();
 const authController = new AuthController(hashingProvider);
 
 router.post(
-  "/signup",
-  validateBody(signupDto),
-  authController.signup.bind(authController),
+	"/signup",
+	validateBody(signupDto),
+	authController.signup.bind(authController),
 );
 
 router.post(
-  "/login",
-  validateBody(loginDto),
-  authController.login.bind(authController),
+	"/login",
+	validateBody(loginDto),
+	authController.login.bind(authController),
 );
 
 export default router;

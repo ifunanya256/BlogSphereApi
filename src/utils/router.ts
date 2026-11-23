@@ -5,7 +5,7 @@ export const createRouter = () => {
 	const router = Router();
 
 	// wrap all HTTP methods
-	const methods = ["get", "post", "put", "delete","patch", "all"] as const;
+	const methods = ["get", "post", "put", "delete", "patch", "all"] as const;
 
 	methods.forEach((method) => {
 		const originalMethod = router[method].bind(router);

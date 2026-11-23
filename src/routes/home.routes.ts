@@ -1,4 +1,4 @@
-import { HomeController } from "../controllers/home.controller";
+import { HomeController } from "../controllers";
 import { createRouter } from "../utils/router";
 
 const router = createRouter();
