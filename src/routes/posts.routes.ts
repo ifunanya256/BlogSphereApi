@@ -17,4 +17,10 @@ router.post(
 
 router.get("/", postController.getPosts.bind(postController));
 
+router.post(
+	"/:id",
+	authenticationMiddleware,
+	postController.publishPost.bind(postController),
+);
+
 export default router;

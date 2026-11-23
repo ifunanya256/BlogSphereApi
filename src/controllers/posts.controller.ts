@@ -120,4 +120,82 @@ export class PostController {
 			});
 		}
 	}
+
+	async publishPost(req: Request, res: Response) {
+		try {
+			//get id from param
+			const { id } = req.params;
+
+			// get user from req
+			const userRequest = req.user;
+
+			// validate user
+			if (!userRequest) {
+				throw AppError.forbidden({
+					message: "forbidden",
+				});
+			}
+
+			const [user] = await db
+				.select()
+				.from(userTable)
+				.where(
+					and(eq(userTable.id, userRequest.id), eq(userTable.role, "user")),
+				);
+
+			if (!user) {
+				throw AppError.notFound({
+					message: "user not found",
+				});
+			}
+
+			// validate post
+			const [post] = await db
+				.select()
+				.from(postsTable)
+				.where(eq(postsTable.id, id.toString()));
+
+			if (!post) {
+				throw AppError.notFound({
+					message: "Post not found",
+				});
+			}
+
+			// make sure userid == authorid
+			if (post.authorId != user.id) {
+				throw AppError.unauthorized({
+					message: "you are not the author",
+				});
+			}
+
+			// make sure published = false if true throw an error saying post already published
+			if (post.published === true) {
+				throw AppError.badRequest({
+					message: "post already published",
+				});
+			}
+
+			// update the publish and set it to true
+			const updatedPost = await db
+				.update(postsTable)
+				.set({
+					published: true,
+				})
+				.where(eq(postsTable.id, post.id))
+				.returning();
+
+			return {
+				message: "post updated",
+				data: updatedPost,
+			};
+		} catch (error) {
+			if (error instanceof AppError) {
+				throw error;
+			}
+
+			throw AppError.internalServerError({
+				message: "something went wrong",
+			});
+		}
+	}
 }
