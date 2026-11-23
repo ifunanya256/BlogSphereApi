@@ -1,0 +1,18 @@
+import { PostController } from "../controllers";
+import { createPostsDto } from "../dto/posts.dto";
+import { authenticationMiddleware } from "../middleware/auth.middleware";
+import { validateBody } from "../middleware/validation.middleware";
+import { createRouter } from "../utils/router";
+
+const router = createRouter();
+
+const postController = new PostController();
+
+router.post(
+	"/",
+	validateBody(createPostsDto),
+	authenticationMiddleware,
+	postController.createPost.bind(postController),
+);
+
+export default router;
