@@ -1,15 +1,10 @@
 import { InferSelectModel } from "drizzle-orm";
-import { userTable } from "../db/schema";
-
-export type AuthenticatedUser = Omit<
-  InferSelectModel<typeof userTable>,
-  "password" | "updatedAt"
->;
+import { JwtPayload } from "../global/jwt/jwt";
 
 declare global {
-  namespace Express {
-    interface Request {
-      user?: AuthenticatedUser;
-    }
-  }
+	namespace Express {
+		interface Request {
+			user?: JwtPayload;
+		}
+	}
 }

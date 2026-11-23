@@ -115,7 +115,7 @@ export class AuthController {
 			// give user access by generating access  token
 			const { accessToken } = generateToken({
 				userId: existingEmail.id,
-				username: existingEmail.username,
+				role: existingEmail.role,
 			});
 
 			// return message
