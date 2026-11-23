@@ -1,5 +1,5 @@
 import { InferSelectModel } from "drizzle-orm";
-import { userTable } from "../db/user.schema";
+import { userTable } from "../db/schema";
 
 export type AuthenticatedUser = Omit<
   InferSelectModel<typeof userTable>,

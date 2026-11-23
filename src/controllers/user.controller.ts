@@ -1,5 +1,5 @@
 import { Request, Response } from "express";
-import { userTable } from "../db/user.schema";
+import { userTable } from "../db/schema";
 import { db } from "../config/db";
 import { count, eq } from "drizzle-orm";
 import { CreateUserDTO, updateUserDto, UpdateUserDTO } from "../dto/user.dto";

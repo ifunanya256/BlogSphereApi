@@ -4,7 +4,7 @@ import { AppError } from "../global/error";
 import { env } from "../config/env";
 import { JwtPayload } from "../global/jwt/jwt";
 import { db } from "../config/db";
-import { userTable } from "../db/user.schema";
+import { userTable } from "../db/schema";
 import { eq } from "drizzle-orm";
 
 export const authenticationMiddleware = async (

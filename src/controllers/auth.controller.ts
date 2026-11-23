@@ -1,7 +1,7 @@
 import { Request, Response } from "express";
 import { LoginDto, SignupDto } from "../dto";
 import { db } from "../config/db";
-import { userTable } from "../db/user.schema";
+import { userTable } from "../db/schema";
 import { eq } from "drizzle-orm";
 import { AppError } from "../global/error";
 import { HashingProvider } from "../global/hashing";
@@ -58,7 +58,12 @@ export class AuthController {
 			const [savedUser] = await db
 				.insert(userTable)
 				.values(userInsert)
-				.returning();
+				.returning({
+					id: userTable.id,
+					username: userTable.username,
+					email: userTable.email,
+					createdAt: userTable.createdAt,
+				});
 
 			// return message
 			return {
