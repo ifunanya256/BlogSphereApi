@@ -31,3 +31,26 @@ export const createUserDto = z.object({
 })
 
 export type CreateUserDTO = z.infer<typeof createUserDto>
+
+export const updateUserDto = z.object({
+   username: z
+    .string()
+    .toLowerCase()
+    .regex(
+      usernameRegex,
+      "Username can only contain letters, numbers, dots, and underscores, and cannot start or end with a dot or underscore",
+    )
+    .min(6, "Username must have at least 6 characters")
+    .max(20, "Username must not exceed 20 characters")
+    .optional(),
+
+
+    email: z
+    .string()
+    .trim()
+    .toLowerCase()
+    .regex(emailRegex, "Please enter a valid email address")
+    .optional(),
+})
+
+export type UpdateUserDTO = z.infer<typeof updateUserDto>
