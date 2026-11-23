@@ -7,7 +7,6 @@ import { connectDb } from "./config/db";
 import { errorHandler, logger, responseInterceptor } from "./middleware";
 import router from "./routes/auth.routes";
 dotenv.config()
-// import { connectDb } from "./config/db";
 
 const app = express();
 

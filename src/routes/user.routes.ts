@@ -15,3 +15,5 @@ router.get(
   authenticationMiddleware,
   userController.whoami.bind(userController),
 );
+
+export default router;

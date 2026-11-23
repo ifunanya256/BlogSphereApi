@@ -24,7 +24,7 @@ export const signupDto = z.object({
       passwordRegex,
       "Password must include uppercase, lowercase, a number, and a special character (@$!%*?&)",
     )
-    .min(10, "Password must not be less than 10 characters")
+    .min(10, "Password must not be less than 8 characters")
     .max(20, "Password must not exceed 20 characters"),
 
   email: z
