@@ -41,6 +41,8 @@ export class UserController {
           message: "user not found",
         });
       }
+
+	  return user
     } catch (error) {
       if (error instanceof AppError) {
         throw error;

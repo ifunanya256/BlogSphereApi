@@ -16,10 +16,10 @@ router.get(
 	userController.whoami.bind(userController),
 );
 
-router.patch(
-	"/update",
-	authenticationMiddleware,
-	userController.updateSingleProfile.bind(userController),
-);
+// router.patch(
+// 	"/update",
+// 	authenticationMiddleware,
+// 	userController.updateSingleProfile.bind(userController),
+// );
 
 export default router;
