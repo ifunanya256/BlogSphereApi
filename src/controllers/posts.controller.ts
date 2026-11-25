@@ -198,4 +198,68 @@ export class PostController {
 			});
 		}
 	}
+
+	async getUserPost(req: Request, res: Response) {
+		try {
+			// get user from req
+			const userRequest = req.user;
+
+			// validating the user
+			if (!userRequest) {
+				throw AppError.forbidden({
+					message: "forbidden",
+				});
+			}
+
+			const [user] = await db
+				.select()
+				.from(userTable)
+				.where(
+					and(eq(userTable.id, userRequest.id), eq(userTable.role, "user")),
+				);
+
+			if (!user) {
+				throw AppError.notFound({
+					message: "user not found",
+				});
+			}
+
+			// return post
+			const userPosts = await db.query.postsTable.findMany({
+				where: {
+					authorId: user.id,
+				},
+				columns: {
+					id: true,
+					title: true,
+					slug: true,
+					body: true,
+					coverImageUrl: true,
+					published: true,
+					createdAt: true,
+				},
+				orderBy: {
+					createdAt: "desc",
+				},
+			});
+
+			const [postTotal] = await db
+				.select({ total: count() })
+				.from(postsTable)
+				.where(eq(postsTable.authorId, user.id));
+
+			return {
+				data: userPosts,
+				total: postTotal.total,
+			};
+		} catch (error) {
+			if (error instanceof AppError) {
+				throw error;
+			}
+
+			throw AppError.internalServerError({
+				message: "something went wrong",
+			});
+		}
+	}
 }
