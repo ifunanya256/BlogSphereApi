@@ -1,4 +1,5 @@
 import express from "express";
+import path from "node:path";
 import cors from "cors";
 import helmet from "helmet";
 import dotenv from "dotenv";
@@ -16,6 +17,7 @@ app.use(cors());
 app.use(helmet());
 app.use(logger);
 app.use(responseInterceptor);
+app.use("/uploads", express.static(path.join(process.cwd(), "uploads")));
 
 app.use("/api/v1", router);
 

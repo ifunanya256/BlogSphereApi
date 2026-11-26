@@ -1,22 +1,38 @@
 import { Request, Response } from "express";
 import { userTable } from "../db/schema";
 import { db } from "../config/db";
-import { count, eq } from "drizzle-orm";
-import { CreateUserDTO, updateUserDto, UpdateUserDTO } from "../dto/user.dto";
+import { and, count, eq } from "drizzle-orm";
 import { AppError } from "../global/error";
-import { HashingProvider } from "../global/hashing";
-import { email } from "zod";
+import fs from "node:fs/promises";
 
 export class UserController {
-	constructor(private readonly hashingProvider: HashingProvider) {}
-
 	async whoami(req: Request, res: Response) {
 		try {
-			const user = req.user;
+			const userRequest = req.user;
+
+			// validating the user
+			if (!userRequest) {
+				throw AppError.forbidden({
+					message: "forbidden",
+				});
+			}
+
+			const [user] = await db
+				.select({
+					id: userTable.id,
+					email: userTable.email,
+					username: userTable.username,
+					avatarUrl: userTable.avatarUrl,
+					createdAt: userTable.createdAt,
+				})
+				.from(userTable)
+				.where(
+					and(eq(userTable.id, userRequest.id), eq(userTable.role, "user")),
+				);
 
 			if (!user) {
-				throw AppError.unauthorized({
-					message: "unauthorized",
+				throw AppError.notFound({
+					message: "user not found",
 				});
 			}
 
@@ -32,123 +48,88 @@ export class UserController {
 		}
 	}
 
-	async createUserDto(req: Request, res: Response) {
+	async uploadAvatar(req: Request, res: Response) {
 		try {
-			const requestBody = req.body as CreateUserDTO;
+			// validating that a file is passed
+			const file = req.file;
 
-			const userInsert: typeof userTable.$inferInsert = {
-				username: requestBody.username,
-				email: requestBody.email,
-				password: requestBody.password,
-			};
-
-			const [existingUsername] = await db
-				.select()
-				.from(userTable)
-				.where(eq(userTable.username, requestBody.username));
-
-			if (existingUsername) {
-				throw AppError.conflict({
-					message: "Username already exists",
+			if (!file) {
+				throw AppError.badRequest({
+					message: "No file attached",
 				});
 			}
 
-			const [existingEmail] = await db
-				.select()
-				.from(userTable)
-				.where(eq(userTable.email, requestBody.email));
+			// validating the user
+			const userRequest = req.user;
 
-			if (existingEmail) {
-				throw AppError.conflict({
-					message: "Email already exist",
+			if (!userRequest) {
+				throw AppError.forbidden({
+					message: "forbidden",
 				});
 			}
 
-			const [savedUser] = await db
-				.insert(userTable)
-				.values(userInsert)
+			const [user] = await db
+				.select()
+				.from(userTable)
+				.where(
+					and(eq(userTable.id, userRequest.id), eq(userTable.role, "user")),
+				);
+
+			if (!user) {
+				// clean up the file we no longer need
+				await fs.unlink(file.path);
+
+				throw AppError.notFound({
+					message: "user not found",
+				});
+			}
+
+			console.log({ file });
+
+			const filename = file.filename;
+			const filePath = `/uploads/avatar/${filename}`;
+
+			const [updated] = await db
+				.update(userTable)
+				.set({ avatarUrl: filePath })
+				.where(eq(userTable.id, user.id))
 				.returning({
 					id: userTable.id,
-					username: userTable.username,
 					email: userTable.email,
+					username: userTable.username,
+					avatarUrl: userTable.avatarUrl,
 				});
 
-			return {
-				message: "You have successfully signed up",
-				data: savedUser,
-			};
+			return updated;
 		} catch (error) {
 			if (error instanceof AppError) {
 				throw error;
 			}
 
 			throw AppError.internalServerError({
-				message: "Something Went Wrong",
+				message: "something went wrong",
 			});
-		}
-	}
-
-	async updateSingleProfile(req: Request, res: Response) {
-		const user = req.user;
-		const updateBody = req.body as UpdateUserDTO;
-
-		if (!user) {
-			throw AppError.unauthorized({
-				message: "You're not authorized to update this profile",
-			});
-		}
-
-		if (updateBody.email) {
-			if (updateBody.email === user.email) {
-				throw AppError.badRequest({
-					message: "A new email must be assigned",
-					details: "Your new email must not be the same as old",
-				});
-			}
-
-			const [existingEmail] = await db
-				.select()
-				.from(userTable)
-				.where(eq(userTable.email, updateBody.email));
-
-			if (existingEmail) {
-				throw AppError.conflict({
-					message: `Email: ${email} already exist`,
-				});
-			}
-		}
-
-		if (updateBody.username) {
-			if (updateBody.username) {
-				const [existingUsername] = await db
-					.select()
-					.from(userTable)
-					.where(eq(userTable.username, updateBody.username));
-
-				if (existingUsername) {
-					throw AppError.conflict({
-						message: "Username exists",
-					});
-				}
-			}
-
-			const updatedUser = await db
-				.update(userTable)
-				.set({
-					username: updateBody.username,
-					email: updateBody.email,
-				})
-				.where(eq(userTable.id, user.id.toString()))
-				.returning({
-					id: userTable.id,
-					username: userTable.username,
-					email: userTable.email,
-				});
-
-			return {
-				message: "User Updated Successfully",
-				data: updatedUser,
-			};
 		}
 	}
 }
+
+// async (req: Request, res: Response) => {
+//   if (!req.file) throw new AppError(400, "Send an image in the 'image' field");
+
+//   const id = Number(req.params.id);
+//   const post = await db.query.posts.findFirst({ where: eq(posts.id, id) });
+//   if (!post || post.authorId !== req.user!.id) {
+//     await fs.unlink(req.file.path); // clean up the file we no longer need
+//     throw new AppError(post ? 403 : 404, post ? "Not allowed" : "Post not found");
+//   }
+
+//   const [updated] = await db
+//     .update(posts)
+//     .set({ coverImageUrl: `/uploads/${req.file.filename}` })
+//     .where(eq(posts.id, id))
+//     .returning();
+
+//   if (post.coverImageUrl) {
+//     await fs.unlink(path.join(UPLOAD_DIR, path.basename(post.coverImageUrl))).catch(() => {});
+//   }
+//   res.json(updated);

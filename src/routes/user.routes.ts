@@ -1,14 +1,11 @@
 import { createRouter } from "../utils/router";
 import { UserController } from "../controllers/";
-import { validateBody } from "../middleware/validation.middleware";
-import { CreateUserDTO } from "../dto/user.dto";
 import { authenticationMiddleware } from "../middleware/auth.middleware";
-import { BcryptProvider } from "../global/hashing";
+import { avatarUpload } from "../middleware/upload.middleware";
 
 const router = createRouter();
 
-const hashingProvider = new BcryptProvider();
-const userController = new UserController(hashingProvider);
+const userController = new UserController();
 
 router.get(
 	"/whoami",
@@ -17,9 +14,10 @@ router.get(
 );
 
 router.patch(
-	"/update",
+	"/upload",
 	authenticationMiddleware,
-	userController.updateSingleProfile.bind(userController),
+	avatarUpload.single("image"),
+	userController.uploadAvatar.bind(userController),
 );
 
 export default router;

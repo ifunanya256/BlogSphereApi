@@ -125,7 +125,6 @@ export class PostController {
 		try {
 			//get id from param
 			const { id } = req.params;
-
 			// get user from req
 			const userRequest = req.user;
 
