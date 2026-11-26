@@ -5,6 +5,7 @@ import { and, count, desc, eq } from "drizzle-orm";
 import { AppError } from "../global/error";
 import { CreatePostDto } from "../dto/posts.dto";
 import { id } from "zod/v4/locales";
+import { paginationDto, PaginationDto } from "../dto/pagination.dto";
 
 export class PostController {
   async createPost(req: Request, res: Response) {
@@ -74,6 +75,8 @@ export class PostController {
 
   async getPosts(req: Request, res: Response) {
     try {
+      const paginationQuery = paginationDto.parse(req.query);
+
       const posts = await db.query.postsTable.findMany({
         where: {
           published: true,
@@ -99,6 +102,8 @@ export class PostController {
         orderBy: {
           createdAt: "desc",
         },
+        limit: paginationQuery.limit,
+        offset: (paginationQuery.page - 1) * paginationQuery.limit,
       });
 
       const [postTotal] = await db
@@ -108,7 +113,12 @@ export class PostController {
 
       return {
         data: posts,
-        total: postTotal.total,
+        meta: {
+          page: paginationQuery.page,
+          limit: paginationQuery.limit,
+          total: postTotal.total,
+          totalPages: Math.ceil(postTotal.total / paginationQuery.limit),
+        },
       };
     } catch (error) {
       console.log({ error });
@@ -199,9 +209,11 @@ export class PostController {
       });
     }
   }
-  
+
   async getUserPosts(req: Request, res: Response) {
     try {
+      const paginationQuery = paginationDto.parse(req.query);
+
       const userRequest = req.user;
 
       if (!userRequest) {
@@ -236,6 +248,8 @@ export class PostController {
         orderBy: {
           createdAt: "desc",
         },
+        limit: paginationQuery.limit,
+        offset: (paginationQuery.page - 1) * paginationQuery.limit,
       });
 
       const [postsTotal] = await db
@@ -245,7 +259,12 @@ export class PostController {
 
       return {
         data: UserPosts,
-        total: postsTotal.total,
+        meta: {
+          page: paginationQuery.page,
+          limit: paginationQuery.limit,
+          total: postsTotal.total,
+          totalPages: Math.ceil(postsTotal.total / paginationQuery.limit),
+        },
       };
     } catch (error) {
       console.log({ error });

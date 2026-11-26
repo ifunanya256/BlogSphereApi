@@ -1,7 +1,11 @@
 import { PostController, UserController } from "../controllers";
 import { createPostsDto } from "../dto/posts.dto";
+import { paginationDto } from "../dto/pagination.dto";
 import { authenticationMiddleware } from "../middleware/auth.middleware";
-import { validateBody } from "../middleware/validation.middleware";
+import {
+  validateBody,
+  validateQuery,
+} from "../middleware/validation.middleware";
 import { createRouter } from "../utils/router";
 
 const router = createRouter();
@@ -15,7 +19,11 @@ router.post(
   postController.createPost.bind(postController),
 );
 
-router.get("/", postController.getPosts.bind(postController));
+router.get(
+  "/",
+  validateQuery(paginationDto),
+  postController.getPosts.bind(postController),
+);
 
 router.post(
   "/:id",
@@ -26,6 +34,7 @@ router.post(
 router.get(
   "/user",
   authenticationMiddleware,
+  validateQuery(paginationDto),
   postController.getUserPosts.bind(postController),
 );
 

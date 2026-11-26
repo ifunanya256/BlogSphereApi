@@ -1,4 +1,4 @@
-import z, { email } from "zod";
+import z from "zod";
 
 const usernameRegex = /^(?=[a-zA-Z0-9._]{3,20}$)(?!.*[_.]{2})[^_.].*[^_.]$/;
 
