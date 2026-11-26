@@ -6,6 +6,7 @@ import { env } from "./config/env";
 import { connectDb } from "./config/db";
 import { errorHandler, logger, responseInterceptor } from "./middleware";
 import router from "./routes";
+import path from "node:path";
 
 dotenv.config();
 
@@ -15,7 +16,8 @@ app.use(express.json());
 app.use(cors());
 app.use(helmet());
 app.use(logger);
-app.use(responseInterceptor);
+app.use(responseInterceptor)
+app.use("/uploads", express.static(path.join(process.cwd(), "uploads")));
 
 app.use("/api/v1", router);
 
