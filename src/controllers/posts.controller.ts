@@ -142,6 +142,61 @@ export class PostController {
     }
   }
 
+  async getSinglePost(req: Request, res: Response) {
+    try {
+      const { id } = req.params;
+
+      const posts = await db.query.postsTable.findFirst({
+        where: {
+          id: id.toString(),
+        },
+        columns: {
+          id: true,
+          title: true,
+          slug: true,
+          body: true,
+          coverImageUrl: true,
+          published: true,
+          createdAt: true,
+        },
+        with: {
+          author: {
+            columns: {
+              id: true,
+              username: true,
+              avatarUrl: true,
+            },
+          },
+          comments: {
+            columns: {
+              body: true,
+            },
+            with: {
+              author: {
+                columns: {
+                  id: true,
+                  username: true,
+                  avatarUrl: true,
+                },
+              },
+            },
+          },
+        },
+      });
+
+      return posts
+    } catch (error) {
+      console.log({ error });
+      if (error instanceof AppError) {
+        throw error;
+      }
+
+      throw AppError.internalServerError({
+        message: "something went wrong",
+      });
+    }
+  }
+
   async publishPost(req: Request, res: Response) {
     try {
       //get id from param
@@ -353,7 +408,6 @@ export class PostController {
         });
       }
 
-      
       const [existingSlug] = await db
         .select()
         .from(postsTable)
@@ -405,11 +459,10 @@ export class PostController {
         data: updatedPost,
       };
     } catch (error) {
+      console.log({ error });
 
-      console.log({error})
-    
-      if(error instanceof AppError) {
-        throw error
+      if (error instanceof AppError) {
+        throw error;
       }
 
       throw AppError.internalServerError({

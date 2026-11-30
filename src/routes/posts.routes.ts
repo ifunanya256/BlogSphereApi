@@ -27,6 +27,13 @@ router.get(
   postController.getPosts.bind(postController),
 );
 
+router.get(
+  "/:id",
+  validateQuery(paginationDto),
+  postController.getSinglePost.bind(postController),
+);
+
+
 router.post(
   "/:id",
   authenticationMiddleware,
