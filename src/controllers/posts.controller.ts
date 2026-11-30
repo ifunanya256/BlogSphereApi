@@ -3,10 +3,12 @@ import { db } from "../config/db";
 import { postsTable, userTable } from "../db/schema";
 import { and, count, desc, eq } from "drizzle-orm";
 import { AppError } from "../global/error";
-import { CreatePostDto } from "../dto/posts.dto";
-import { id } from "zod/v4/locales";
-import { paginationDto, PaginationDto } from "../dto/pagination.dto";
-
+import { CreatePostDto, UpdatePostDTO } from "../dto/posts.dto";
+import { paginationDto } from "../dto/pagination.dto";
+import fs from "node:fs/promises";
+import { connect } from "node:net";
+import { POST_UPLOAD } from "../middleware/upload.middleware";
+import { title } from "node:process";
 export class PostController {
   async createPost(req: Request, res: Response) {
     try {
@@ -15,6 +17,9 @@ export class PostController {
 
       // get the body
       const post = req.body as CreatePostDto;
+
+      // get file
+      const file = req.file;
 
       // validate the user
       if (!userRequest) {
@@ -48,6 +53,13 @@ export class PostController {
       }
 
       // create the post
+      let filePath;
+
+      if (file) {
+        const filename = file.filename;
+        filePath = `${POST_UPLOAD}/${filename}`;
+      }
+
       const createdPost = await db
         .insert(postsTable)
         .values({
@@ -55,6 +67,7 @@ export class PostController {
           body: post.body,
           slug: post.slug,
           title: post.title,
+          coverImageUrl: filePath,
         })
         .returning();
 
@@ -270,6 +283,136 @@ export class PostController {
       console.log({ error });
       if (error instanceof AppError) {
         throw error;
+      }
+
+      throw AppError.internalServerError({
+        message: "something went wrong",
+      });
+    }
+  }
+
+  async updateUserPost(req: Request, res: Response) {
+    try {
+      //get id from param
+      const { id } = req.params;
+
+      // get user from req
+      const userRequest = req.user;
+
+      // get file
+      const file = req.file;
+
+      const updateRequest = req.body as UpdatePostDTO;
+
+      // validate user
+      if (!userRequest) {
+        throw AppError.forbidden({
+          message: "forbidden",
+        });
+      }
+
+      const [user] = await db
+        .select()
+        .from(userTable)
+        .where(
+          and(eq(userTable.id, userRequest.id), eq(userTable.role, "user")),
+        );
+
+      if (!user) {
+        throw AppError.notFound({
+          message: "user not found",
+        });
+      }
+
+      // validate post
+      const [post] = await db
+        .select()
+        .from(postsTable)
+        .where(eq(postsTable.id, id.toString()));
+
+      if (!post) {
+        throw AppError.notFound({
+          message: "Post not found",
+        });
+      }
+
+      // check whether post exists by id
+      const [userPost] = await db
+        .select()
+        .from(postsTable)
+        .where(eq(postsTable.id, id.toString()));
+
+      // validate if my post exists
+      if (!userPost) {
+        throw AppError.notFound({
+          message: "Post not found",
+        });
+      }
+
+      if (userPost.authorId !== user.id) {
+        throw AppError.forbidden({
+          message: "Forbidden",
+          details: "You are not allowed to update this post",
+        });
+      }
+
+      
+      const [existingSlug] = await db
+        .select()
+        .from(postsTable)
+        .where(eq(postsTable.slug, post.slug));
+
+      if (existingSlug) {
+        throw AppError.conflict({
+          message: "slug already exists",
+        });
+      }
+
+      // if (updateRequest.title === userPost.title) {
+      //   throw AppError.badRequest({
+      //     message: "Title cannot be the same as the old title",
+      //   })
+      // }
+      // if (updateRequest.body && updateRequest.body === userPost.body){
+      //   throw AppError.badRequest({
+      //     message: "Body cannot be the same as old",
+      //   })
+      // }
+
+      // if (updateRequest.slug === userPost.slug) {
+      //   throw AppError.badRequest({
+      //     message: "Slug cannot be the same as old"
+      //   })
+      // }
+
+      let filePath;
+
+      if (file) {
+        const filename = file.filename;
+        filePath = `${POST_UPLOAD}/${filename}`;
+      } else {
+        filePath = userPost.coverImageUrl;
+      }
+
+      const updatedPost = await db
+        .update(postsTable)
+        .set({
+          ...updateRequest,
+          coverImageUrl: filePath,
+        })
+        .where(eq(postsTable.id, id.toString()))
+        .returning();
+
+      return {
+        message: "Post updated successfully",
+        data: updatedPost,
+      };
+    } catch (error) {
+
+      console.log({error})
+    
+      if(error instanceof AppError) {
+        throw error
       }
 
       throw AppError.internalServerError({

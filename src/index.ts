@@ -7,9 +7,15 @@ import { connectDb } from "./config/db";
 import { errorHandler, logger, responseInterceptor } from "./middleware";
 import router from "./routes";
 import path from "node:path";
-
+import { v2 as cloudinary } from "cloudinary";
 dotenv.config();
 
+cloudinary.config({
+	cloud_name: 'qui83swl',
+	secure: true,
+	api_key: process.env.CLOUDINARY_API_KEY,
+	api_secret:  process.env.CLOUDINARY_API_SECRET,
+})
 const app = express();
 
 app.use(express.json());
