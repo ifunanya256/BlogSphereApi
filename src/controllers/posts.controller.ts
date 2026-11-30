@@ -5,10 +5,7 @@ import { and, count, desc, eq } from "drizzle-orm";
 import { AppError } from "../global/error";
 import { CreatePostDto, UpdatePostDTO } from "../dto/posts.dto";
 import { paginationDto } from "../dto/pagination.dto";
-import fs from "node:fs/promises";
-import { connect } from "node:net";
 import { POST_UPLOAD } from "../middleware/upload.middleware";
-import { title } from "node:process";
 export class PostController {
   async createPost(req: Request, res: Response) {
     try {
